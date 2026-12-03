@@ -668,7 +668,7 @@ Panel {
 
   function can(feature) {
     if (!online || phone.can.indexOf("kdeconnect_" + feature) < 0) return false
-    if (feature === "sftp") return dependencies.sshfs === true && dependencies["kio-fuse"] === true && dependencies.nautilus === true
+    if (feature === "sftp") return dependencies.sshfs === true && dependencies["kio-fuse"] === true && dependencies["file-manager"] === true
     if (feature === "share") return dependencies["omarchy-file-select"] === true
     return true
   }

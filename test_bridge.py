@@ -51,7 +51,7 @@ class SnapshotBridge(bridge.Bridge):
 class BridgeTests(unittest.TestCase):
     def setUp(self):
         self.dependencies = patch("bridge.dependencies", return_value={name: True for name in (
-            "kdeconnect", "sshfs", "kio-fuse", "nautilus", "python-gobject", "omarchy-file-select")})
+            "kdeconnect", "sshfs", "kio-fuse", "file-manager", "python-gobject", "omarchy-file-select")})
         self.dependencies.start()
         self.addCleanup(self.dependencies.stop)
         self.now = 0.0
@@ -66,16 +66,25 @@ class BridgeTests(unittest.TestCase):
         self.now += seconds
 
     def test_missing_sshfs_blocks_mount_before_dbus(self):
-        with patch("bridge.dependencies", return_value={"sshfs": False, "kio-fuse": True, "nautilus": True}):
+        with patch("bridge.dependencies", return_value={"sshfs": False, "kio-fuse": True, "file-manager": True}):
             b = FakeBridge()
             with self.assertRaisesRegex(ValueError, "sshfs"):
                 b.mount("phone", "files")
             self.assertEqual(b.calls, [])
 
     def test_missing_kio_fuse_identified_separately(self):
-        with patch("bridge.dependencies", return_value={"sshfs": True, "kio-fuse": False, "nautilus": True}):
+        with patch("bridge.dependencies", return_value={"sshfs": True, "kio-fuse": False, "file-manager": True}):
             with self.assertRaisesRegex(ValueError, "kio-fuse"):
                 FakeBridge().mount("phone", "files")
+
+    def test_file_manager_prefers_folio_then_nautilus(self):
+        which = lambda found: (lambda name: "/usr/bin/" + name if name in found else None)
+        with patch("bridge.shutil.which", side_effect=which({"folio", "nautilus"})):
+            self.assertEqual(bridge.file_manager(), ["folio"])
+        with patch("bridge.shutil.which", side_effect=which({"nautilus"})):
+            self.assertEqual(bridge.file_manager(), ["nautilus", "--new-window"])
+        with patch("bridge.shutil.which", side_effect=which(set())):
+            self.assertIsNone(bridge.file_manager())
 
     def test_device_path_rejects_traversal(self):
         for device in ("../phone", "a/b", "", "$(echo bad)", "x" * 257, None):
@@ -133,10 +142,11 @@ class BridgeTests(unittest.TestCase):
                 target.mkdir(exist_ok=True)
                 b = FakeBridge(tmp)
                 with patch.object(Path, "is_mount", side_effect=lambda: self.now >= .6), \
+                     patch("bridge.file_manager", return_value=["folio"]), \
                      patch("bridge.subprocess.Popen") as launch:
                     b.action(verb, "phone")
                     launch.assert_called_once()
-                    self.assertEqual(launch.call_args.args[0], ["nautilus", "--new-window", str(target)])
+                    self.assertEqual(launch.call_args.args[0], ["folio", str(target)])
                 self.assertGreaterEqual(self.now, .6)
                 self.assertLess(self.now, .9)
                 self.assertEqual(sum(m == "mountAndWait" for m, _ in b.calls), 1)

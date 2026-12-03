@@ -43,7 +43,7 @@ ShellRoot {
         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
         previewMode: true; manageIpc: false; bar: previewBar
         Component.onCompleted: {
-          dependencies = {"kdeconnect":true,"python-gobject":true,"sshfs":true,"kio-fuse":true,"nautilus":true,"omarchy-file-select":true}
+          dependencies = {"kdeconnect":true,"python-gobject":true,"sshfs":true,"kio-fuse":true,"file-manager":true,"omarchy-file-select":true}
           devices = [{id:"preview",name:"Demo Pixel",online:true,battery:86,charging:false,links:["LAN"],can:["kdeconnect_notifications","kdeconnect_sms","kdeconnect_sftp","kdeconnect_share","kdeconnect_findmyphone","kdeconnect_clipboard"],media:{player:"Preview player",playerList:["Preview player"],title:"A little music",artist:"Synthetic preview",volume:55,isPlaying:true}}]
           loaded = true; messagingReady = true
           fixtureDevices=JSON.parse(JSON.stringify(devices))
@@ -82,7 +82,7 @@ ShellRoot {
       } else if(mode==="empty") {
         pocket.devices=[];pocket.messagingEvent({event:"worker_stopped"});pocket.notificationCards={};pocket.syncNotificationCards()
       } else if(mode==="setup") {
-        pocket.dependencies={kdeconnect:true,"python-gobject":true,sshfs:false,"kio-fuse":false,nautilus:false,"omarchy-file-select":false}
+        pocket.dependencies={kdeconnect:true,"python-gobject":true,sshfs:false,"kio-fuse":false,"file-manager":false,"omarchy-file-select":false}
       } else if(mode==="draftcheck") {
         pocket.openComposer("");pocket.smsField("text","Kept across navigation 👋");pocket.openComposer("9");pocket.smsField("text","Separate thread draft");pocket.openComposer("")
         return JSON.stringify({manualDraft:pocket.smsComposer.text,threadDraft:pocket.smsDrafts['["preview","9"]'].text,notificationDraft:pocket.notificationCards['["preview","demo"]'].draft})

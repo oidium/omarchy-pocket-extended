@@ -98,9 +98,18 @@ def dependencies():
         for path in ("/usr/lib/kio-fuse", "/usr/libexec/kio-fuse"))
     return {"kdeconnect": bool(shutil.which("kdeconnect-cli")),
             "sshfs": bool(shutil.which("sshfs")), "kio-fuse": kio_fuse,
-            "nautilus": bool(shutil.which("nautilus")),
+            "file-manager": file_manager() is not None,
             "python-gobject": Gio is not None,
             "omarchy-file-select": bool(shutil.which("omarchy-file-select"))}
+
+
+def file_manager():
+    """Prefer Omarchy's Folio; fall back to Nautilus. Returns the launch command prefix."""
+    if shutil.which("folio"):
+        return ["folio"]
+    if shutil.which("nautilus"):
+        return ["nautilus", "--new-window"]
+    return None
 
 
 def require_dependencies(*packages):
@@ -181,9 +190,9 @@ class Bridge:
         return path
 
     def mount(self, device, folder):
-        # Both are required by this plugin's supported Omarchy/Nautilus setup.
         # SSHFS performs this mount; KIO FUSE supports KDE's separate URL handoff.
-        require_dependencies("sshfs", "kio-fuse", "nautilus")
+        # The folder opens in Folio (or Nautilus when Folio is not installed).
+        require_dependencies("sshfs", "kio-fuse", "file-manager")
         path = self.require_online(device) + "/sftp"
         if folder not in FOLDERS:
             raise ValueError("Unknown folder")
@@ -232,7 +241,7 @@ class Bridge:
         path = self.require_online(device)
         if verb in FOLDERS:
             target = self.mount(device, verb)
-            subprocess.Popen(["nautilus", "--new-window", str(target)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            subprocess.Popen(file_manager() + [str(target)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
             return "Opened phone " + ("storage" if verb == "files" else verb)
         if verb == "ring":
             self.call(path + "/findmyphone", IFACE + ".findmyphone", "ring")
